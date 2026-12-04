@@ -8202,9 +8202,9 @@ enum StoreTests {
         let sid = store.createSpace(title: "Counts", emoji: "🔢").id
         let space = store.space(sid)!
         func agrees(_ label: String, playing: Set<UUID> = []) {
-            let all = store.shortcutTabs(in: sid).count
+            let all = store.visibleTabs(in: sid).count
             for limit in 0...4 {
-                expect(store.shortcutTabs(in: sid, upTo: limit).count == min(all, limit), "\(label): \(limit) of \(all) tabs counted")
+                expect(store.visibleTabCount(in: sid, upTo: limit) == min(all, limit), "\(label): \(limit) of \(all) tabs counted")
             }
             expect(store.todayHasClearable(sid, playing: playing) == !store.todayClearing(sid, playing: playing).isEmpty,
                    "\(label): Clear Today's answer is the full list's")
@@ -8224,7 +8224,7 @@ enum StoreTests {
         let shown = store.createTab(url: "https://shown.example/", in: sid, parent: space.todayContainerID, index: 3)
         agrees("another tab on screen", playing: [pinned.id])
         expect(store.item(split.id) != nil && store.selectedTabID == shown.id, "set up: the split stays, the last tab is on screen")
-        expect(store.shortcutTabs(in: UUID(), upTo: 2).isEmpty && !store.todayHasClearable(UUID(), playing: []), "an unknown space has none")
+        expect(store.visibleTabCount(in: UUID(), upTo: 2) == 0 && !store.todayHasClearable(UUID(), playing: []), "an unknown space has none")
     }
 
     /// Arc's Shortcuts list: Collapse All Folders / Expand All Folders, nested folders included.

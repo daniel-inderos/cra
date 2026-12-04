@@ -5991,8 +5991,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         }
         // Counted only as far as the rules look (one tab, another tab) and stopped at the first
         // clearable Today row: AppKit checks every row on each menu check, at any sidebar size.
-        let targets = store.shortcutTabs(in: focusedSpaceID, window: windowID, upTo: 2)
-        let count = targets.count + (selectedTabID.map { targets.contains($0) ? 0 : 1 } ?? 0)
+        let count = store.visibleTabCount(in: focusedSpaceID, upTo: 2, window: windowID, including: selectedTabID)
         return TabsMenu.Facts(selection: selection, tabs: count,
                               clearableToday: store.todayHasClearable(playing: sidebarUI.audibleTabIDs),
                               resettablePinned: !pinnedTabsAway.isEmpty,

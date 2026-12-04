@@ -668,6 +668,14 @@ final class SidebarStore {
         return tabs
     }
 
+    /// Menu validation needs only the current tab and one place to go, even if the current
+    /// tab itself is hidden. Stop walking as soon as the menu has enough information.
+    func visibleTabCount(in spaceID: UUID, upTo limit: Int, window: UUID? = nil, including current: UUID? = nil) -> Int {
+        let targets = shortcutTabs(in: spaceID, window: window, upTo: limit)
+        guard targets.count < limit, let current, !targets.contains(current) else { return targets.count }
+        return targets.count + 1
+    }
+
     func numberedTabs(in spaceID: UUID, window: UUID? = nil) -> [UUID] {
         shortcutTabs(in: spaceID, window: window, onePerSplit: true)
     }
