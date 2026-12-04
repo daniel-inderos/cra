@@ -168,6 +168,7 @@ enum StoreTests {
         archiveTabsAboveAndOthers()
         splitIconAndReset()
         numberedSidebarItems()
+        collapsedShortcutTabs()
         clearTodayKeepsSelectedAndPlaying()
         tabsMenuCountsStopEarly()
         allFoldersExpanded()
@@ -8029,6 +8030,25 @@ enum StoreTests {
         expect(store.numberedTabs(in: sid) == [x.id, tg.id, yt.id, a.id, c.id], "and then the pane focused last")
     }
 
+    @MainActor
+    private static func collapsedShortcutTabs() {
+        let store = AppComposition(clock: ManualScheduler()).store
+        let space = store.createSpace(title: "Shortcuts", emoji: "📁")
+        let folder = store.createFolder(named: "Folder", in: space.pinnedContainerID, index: 0)
+        let inside = store.createTab(url: "https://inside.example", in: space.id, parent: folder.id)
+        let pinned = store.createTab(url: "https://pin.example", in: space.id, parent: space.pinnedContainerID, index: 1)
+        let today = store.createTab(url: "https://today.example", in: space.id)
+        store.setExpanded(folder.id, true)
+        expect(store.numberedTabs(in: space.id) == [inside.id, pinned.id, today.id], "expanded folder contents take shortcut positions")
+        store.setExpanded(folder.id, false)
+        expect(store.numberedTabs(in: space.id) == [pinned.id, today.id], "shortcuts skip hidden folder contents")
+        expect(!store.recentTabs(in: space.id, limit: 5).contains(inside.id), "Control-Tab skips a hidden recent tab")
+        store.togglePinnedCollapsed(space.id)
+        let other = store.addWindow(spaceID: space.id, frame: nil)
+        expect(store.listedPinnedItems(in: space, window: other.id).isEmpty, "the new window has no peeked pin")
+        expect(!store.recentTabsInAllSpaces(limit: 20, window: other.id).contains(pinned.id), "the all-spaces switcher skips pins hidden in its window")
+    }
+
     /// Arc's Today tab menu: "Archive Tabs Below" archives every Today row under the one clicked.
     @MainActor
     private static func archiveTabsBelow() {
@@ -8182,9 +8202,9 @@ enum StoreTests {
         let sid = store.createSpace(title: "Counts", emoji: "🔢").id
         let space = store.space(sid)!
         func agrees(_ label: String, playing: Set<UUID> = []) {
-            let all = store.visibleTabs(in: sid).count
+            let all = store.shortcutTabs(in: sid).count
             for limit in 0...4 {
-                expect(store.visibleTabCount(in: sid, upTo: limit) == min(all, limit), "\(label): \(limit) of \(all) tabs counted")
+                expect(store.shortcutTabs(in: sid, upTo: limit).count == min(all, limit), "\(label): \(limit) of \(all) tabs counted")
             }
             expect(store.todayHasClearable(sid, playing: playing) == !store.todayClearing(sid, playing: playing).isEmpty,
                    "\(label): Clear Today's answer is the full list's")
@@ -8204,7 +8224,7 @@ enum StoreTests {
         let shown = store.createTab(url: "https://shown.example/", in: sid, parent: space.todayContainerID, index: 3)
         agrees("another tab on screen", playing: [pinned.id])
         expect(store.item(split.id) != nil && store.selectedTabID == shown.id, "set up: the split stays, the last tab is on screen")
-        expect(store.visibleTabCount(in: UUID(), upTo: 2) == 0 && !store.todayHasClearable(UUID(), playing: []), "an unknown space has none")
+        expect(store.shortcutTabs(in: UUID(), upTo: 2).isEmpty && !store.todayHasClearable(UUID(), playing: []), "an unknown space has none")
     }
 
     /// Arc's Shortcuts list: Collapse All Folders / Expand All Folders, nested folders included.
